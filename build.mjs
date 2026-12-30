@@ -1,6 +1,6 @@
 // يبني صفحات الموقع الاستاتيك من نفس دوال الرسم بتاعة المنصة
 import { createRequire } from 'node:module';
-import { writeFileSync, mkdirSync, copyFileSync, readFileSync } from 'node:fs';
+import { writeFileSync, mkdirSync, copyFileSync, readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 
 const require = createRequire(import.meta.url);
@@ -80,13 +80,18 @@ for (const spec of PAGES) {
 }
 
 // الأصول
-const pub = '/downloads/nusour-app/public';
+const pub = process.env.NUSOUR_PUBLIC || path.join(here, 'assets');
 mkdirSync(path.join(out, 'assets/photos'), { recursive: true });
 mkdirSync(path.join(out, 'assets/fonts'), { recursive: true });
-copyFileSync(path.join(pub, 'app.css'), path.join(out, 'assets/app.css'));
-copyFileSync(path.join(pub, 'photos/nusour-hero.jpg'), path.join(out, 'assets/photos/nusour-hero.jpg'));
+function copyAsset(from, to) {
+    if (path.resolve(from) === path.resolve(to)) return;
+    if (!existsSync(from)) { console.warn('missing asset, skipped:', from); return; }
+    copyFileSync(from, to);
+}
+copyAsset(path.join(pub, 'app.css'), path.join(out, 'assets/app.css'));
+copyAsset(path.join(pub, 'photos/nusour-hero.jpg'), path.join(out, 'assets/photos/nusour-hero.jpg'));
 for (const font of ['aime-300.woff2', 'aime-400.woff2', 'aime-700.woff2', 'melange-grotesk-400.woff2', 'melange-grotesk-600.woff2']) {
-    copyFileSync(path.join(pub, 'fonts', font), path.join(out, 'assets/fonts', font));
+    copyAsset(path.join(pub, 'fonts', font), path.join(out, 'assets/fonts', font));
 }
 writeFileSync(path.join(out, '.nojekyll'), '', 'utf8');
 console.log('assets copied');
